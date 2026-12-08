@@ -54,7 +54,7 @@ Send the context token in the `X-Togavsu-Context-Token` header.
 
 ## Run the tests
 
-You need Go 1.22 or later. The acceptance tests also need Postgres and a superuser URL:
+You need Go 1.27 or later. The acceptance tests also need Postgres and a superuser URL:
 
 ```sh
 go vet ./...
