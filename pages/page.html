@@ -1,0 +1,48 @@
+{{define "page"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Notes</title>
+<link rel="stylesheet" href="{{prefix}}/static/style.css">
+<script src="{{prefix}}/static/app.js" defer></script>
+</head>
+<body class="{{.Page}}">
+<main>
+{{if eq .Page "notes"}}<h1>Quick Notes</h1>
+<p class="hint">Only you see these notes.</p>{{end}}
+{{if .Message}}<p class="message" role="alert">{{.Message}}</p>{{end}}
+<form class="add" method="post" action="{{prefix}}/api/notes">
+{{template "hidden" .}}
+<label for="new-note" class="sr">New note</label>
+<textarea id="new-note" name="body" rows="2" maxlength="{{.Max}}" placeholder="Write a note" required></textarea>
+<button type="submit">Add</button>
+</form>
+{{if .Notes}}<ul class="board">
+{{range .Notes}}<li class="note" id="note-{{.ID}}">
+<p class="body">{{.Body}}</p>
+<p class="when">{{when .UpdatedAt $.Zone}}{{if not $.ZoneSet}} UTC{{end}}</p>
+<details>
+<summary>Edit</summary>
+<form method="post" action="{{prefix}}/api/notes/{{.ID}}">
+{{template "hidden" $}}
+<label for="edit-{{.ID}}" class="sr">Note text</label>
+<textarea id="edit-{{.ID}}" name="body" rows="3" maxlength="{{$.Max}}" required>{{.Body}}</textarea>
+<button type="submit">Save</button>
+</form>
+</details>
+<form method="post" action="{{prefix}}/api/notes/{{.ID}}/delete" class="delete">
+{{template "hidden" $}}
+<button type="submit">Delete</button>
+</form>
+</li>
+{{end}}</ul>
+{{else}}<p class="empty">No notes yet. Add one above.</p>{{end}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "hidden"}}<input type="hidden" name="context" value="{{.Context}}">
+{{if .CSRF}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+<input type="hidden" name="return" value="{{.Page}}">{{end}}

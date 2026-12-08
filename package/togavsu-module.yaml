@@ -1,0 +1,57 @@
+# Quick Notes for Togavsu: sticky notes on the Home page, one set per person.
+# This is also the sample module. Copy this file when you start your own.
+id: quick-notes
+name: Quick Notes
+version: "1.0.0-rc.1"
+author: Chariton Media
+homepage: https://github.com/CharitonMedia/togavsu-quick-notes
+license: Same as Togavsu
+price: Free
+container:
+  image: ghcr.io/charitonmedia/togavsu-quick-notes
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  port: 8080
+# The one thing this module asks for. The install screen shows the reason.
+permissions:
+  - scope: firm:read
+    reason: Show the time each note was saved in your firm's time zone.
+# No internet. The module talks only to Togavsu and its own tables.
+network: []
+widgets:
+  - id: notes
+    title: Quick Notes
+    path: /widget
+    size:
+      w: 4
+      h: 3
+    sizes:
+      - w: 4
+        h: 3
+      - w: 6
+        h: 4
+    target:
+      tab: notes
+tabs:
+  - id: notes
+    title: Quick Notes
+    placement: home
+    path: /notes
+settings:
+  - key: max_notes
+    label: Most notes one person can keep
+    type: int
+    default: "20"
+help:
+  heading: Quick Notes
+  pages:
+    - id: overview
+      title: Quick Notes
+      keywords: [note, notes, sticky, reminder]
+      covers: [quick-notes.notes, /modules/quick-notes/tabs/notes]
+      body: |
+        Quick Notes puts sticky notes on your Home page. Only you see your notes.
+
+        - **Add a note:** type in the box on the **Quick Notes** widget and press **Add**.
+        - **Change a note:** press **Edit**, change the text, and press **Save**.
+        - **Remove a note:** press **Delete**.
+        - Each note holds up to 500 characters. An admin sets how many notes one person can keep.

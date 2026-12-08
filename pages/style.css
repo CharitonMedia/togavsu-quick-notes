@@ -1,0 +1,42 @@
+/* Quick Notes: yellow sticky notes on a plain page. No outside fonts or images. */
+:root {
+  --ink: #1f2328;
+  --muted: #59636e;
+  --paper: #ffffff;
+  --note: #fff4b8;
+  --note-edge: #e8d77a;
+  --accent: #1f5fbf;
+  --alert: #9a2a1d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e6e6e6;
+    --muted: #a3a3a3;
+    --paper: #17191c;
+    --note: #4a4421;
+    --note-edge: #6b6230;
+    --accent: #7fb0ff;
+    --alert: #ff9b8a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+main { padding: 8px; }
+body.notes main { max-width: 960px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.hint, .when, .empty { color: var(--muted); }
+.hint { margin: 0 0 12px; }
+.message { color: var(--alert); margin: 0 0 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.add { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 10px; }
+textarea { flex: 1; width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--muted); border-radius: 4px; padding: 6px; resize: vertical; }
+button { font: inherit; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+body.notes .board { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.note { background: var(--note); border: 1px solid var(--note-edge); border-radius: 4px; padding: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+.note .body { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note .when { margin: 0 0 6px; font-size: 12px; }
+.note details { margin-bottom: 4px; }
+.note summary { cursor: pointer; color: var(--accent); }
+.note details form { display: grid; gap: 4px; margin-top: 4px; }
+.note .delete button { color: var(--alert); border-color: var(--alert); }

@@ -1,0 +1,4 @@
+.git
+.github
+*.signed.json
+*.key
