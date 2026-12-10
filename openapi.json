@@ -1,0 +1,216 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Quick Notes module API",
+  "version": "1.0.0",
+  "description": "Agent API of the quick-notes Togavsu module, served by the core under /m/quick-notes/api/. Every call carries the viewer's X-Togavsu-Context-Token. A call reads and changes only the viewer's notes. Client sign-ins get not_found."
+ },
+ "servers": [
+  {
+   "url": "/m/quick-notes"
+  }
+ ],
+ "security": [
+  {
+   "contextToken": []
+  }
+ ],
+ "paths": {
+  "/api/notes": {
+   "get": {
+    "operationId": "listNotes",
+    "summary": "List the viewer's notes, newest first",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Note"
+           }
+          }
+         },
+         "required": [
+          "data"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "addNote",
+    "summary": "Add a note",
+    "description": "Refused with code empty or too_long (422) for blank text or more than 500 characters, and with code full (409) when the viewer already has the most notes the max_notes setting allows.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Added",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Note"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/api/notes/{id}": {
+   "patch": {
+    "operationId": "editNote",
+    "summary": "Change the text of a note",
+    "description": "Refused with code missing (404) when the viewer has no note with this id, and with code empty or too_long (422) for blank text or more than 500 characters.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/NoteID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Changed"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteNote",
+    "summary": "Delete a note",
+    "description": "Refused with code missing (404) when the viewer has no note with this id.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/NoteID"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Deleted"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "contextToken": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Togavsu-Context-Token"
+   }
+  },
+  "parameters": {
+   "NoteID": {
+    "name": "id",
+    "in": "path",
+    "required": true,
+    "description": "The note's id, from listNotes or addNote",
+    "schema": {
+     "type": "string"
+    }
+   }
+  },
+  "responses": {
+   "Error": {
+    "description": "Refused. code is unauthorized (401), not_found (404, not firm staff), missing (404), empty or too_long (422), full (409), or failed (500).",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message"
+    ]
+   },
+   "NoteInput": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "string",
+      "description": "The note text, up to 500 characters. Spaces at the ends are trimmed."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   },
+   "Note": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "id",
+     "body",
+     "created_at",
+     "updated_at"
+    ]
+   }
+  }
+ }
+}

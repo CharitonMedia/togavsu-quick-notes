@@ -114,3 +114,26 @@ func formRequest(body string) *http.Request {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	return req
 }
+
+// An agent sends the context token in the X-Togavsu-Context-Token header. Each JSON
+// endpoint refuses a missing or forged token and a client sign-in before it reads or
+// writes anything.
+func TestAgentToken(t *testing.T) {
+	h := New(Config{Core: fakeCore(t).URL, Token: "module-token"}).Handler()
+	for _, tc := range []struct{ method, path string }{
+		{"GET", "/api/notes"}, {"POST", "/api/notes"}, {"PATCH", "/api/notes/abc"}, {"DELETE", "/api/notes/abc"},
+	} {
+		for token, want := range map[string]int{"": http.StatusUnauthorized, "forged": http.StatusUnauthorized, "client-token": http.StatusNotFound} {
+			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(`{"body":"hi"}`))
+			req.Header.Set("Content-Type", "application/json")
+			if token != "" {
+				req.Header.Set("X-Togavsu-Context-Token", token)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != want || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+				t.Errorf("%s %s as %q = %d %s, want %d", tc.method, tc.path, token, rec.Code, rec.Header().Get("Content-Type"), want)
+			}
+		}
+	}
+}

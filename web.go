@@ -101,6 +101,13 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(b)
 }
 
+// openapi serves openapi.json. It needs no context token: it lists the endpoints and
+// holds no notes.
+func (s *Server) openapi(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(openapiJSON)
+}
+
 // noteBody reads and checks the note text from a form or a JSON body.
 func noteBody(r *http.Request) (string, error) {
 	var body string
