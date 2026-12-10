@@ -33,6 +33,12 @@ var packageFS embed.FS
 //go:embed pages
 var pagesFS embed.FS
 
+// openapiJSON describes every JSON endpoint. The core turns each operation into a tool
+// that an agent can call, so a new endpoint goes in this file too.
+//
+//go:embed openapi.json
+var openapiJSON []byte
+
 // Files returns the package files (manifest and migrations) by package path, read the
 // way the core's kit reads a package directory.
 func Files() (map[string][]byte, error) {
@@ -68,18 +74,23 @@ func New(c Config) *Server {
 	return &Server{c: c}
 }
 
-// Handler serves the pages, the JSON endpoints, the stylesheet, and the script.
+// Handler serves the pages, the JSON endpoints and their description, the stylesheet, and
+// the script.
 func (s *Server) Handler() http.Handler {
 	m := http.NewServeMux()
 	// Pages the core frames: the Home widget and the Home tab.
 	m.HandleFunc("GET /widget", s.page("widget"))
 	m.HandleFunc("GET /notes", s.page("notes"))
-	// JSON endpoints. The pages' forms post to the same ones with a "return" field.
+	// JSON endpoints, each one listed in openapi.json. The pages' forms post to the same
+	// ones with a "return" field.
+	m.HandleFunc("GET /api/openapi.json", s.openapi)
 	m.HandleFunc("GET /api/notes", s.listNotes)
 	m.HandleFunc("POST /api/notes", s.addNote)
 	m.HandleFunc("PATCH /api/notes/{id}", s.editNote)
-	m.HandleFunc("POST /api/notes/{id}", s.editNote)
 	m.HandleFunc("DELETE /api/notes/{id}", s.deleteNote)
+	// A form can only send GET or POST, so the edit and delete forms post to these.
+	// They run the same handlers as PATCH and DELETE above.
+	m.HandleFunc("POST /api/notes/{id}", s.editNote)
 	m.HandleFunc("POST /api/notes/{id}/delete", s.deleteNote)
 	m.HandleFunc("GET /static/{name}", s.static)
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok") })

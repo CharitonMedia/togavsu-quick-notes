@@ -28,6 +28,7 @@ The module card has one setting: **Most notes one person can keep**. It starts a
 | `core.go` | Calls back to Togavsu: who is looking, the firm's time zone, and the `max_notes` setting. |
 | `store.go` | Reads and writes notes. Every query names the owner. |
 | `web.go` | The widget and tab pages, and the JSON endpoints the forms post to. |
+| `openapi.json` | Describes every JSON endpoint. Togavsu turns each one into a tool an agent can call. |
 | `fixed.go` | Fixed numbers, like the 500-character limit. |
 | `pages/` | The page template, the stylesheet, and a small script that keeps the page signed in. |
 | `cmd/quick-notes/main.go` | The program. `serve` runs the module; `package` builds and signs the package file. |
@@ -49,8 +50,11 @@ Forms on the page post to the same JSON endpoints an agent uses:
 | `POST /m/quick-notes/api/notes` | Add a note: `{"body": "..."}` |
 | `PATCH /m/quick-notes/api/notes/{id}` | Change a note: `{"body": "..."}` |
 | `DELETE /m/quick-notes/api/notes/{id}` | Delete a note |
+| `GET /m/quick-notes/api/openapi.json` | The description of these endpoints |
 
 Send the context token in the `X-Togavsu-Context-Token` header.
+
+Togavsu reads `openapi.json` and turns each endpoint in it into a tool, so a firm's agents can do anything a person can do on the page. When you add a JSON endpoint, add it to `openapi.json` too, with an `operationId` and a `summary`. A test fails if you forget.
 
 ## Run the tests
 
@@ -72,7 +76,7 @@ Without the database URL, the acceptance tests skip on your computer and fail in
 3. In `package/togavsu-module.yaml`, change `id`, `name`, `version`, `author`, `homepage`, and `container.image`. Change `ID` and `Version` in `notes.go` to match.
 4. Ask only for the permissions you use, and write a plain reason for each one. The admin reads every reason before saying yes. Keep `network: []` if you make no internet calls.
 5. Put your tables in `package/migrations/`. Number them `0001_`, `0002_`, and so on. Don't name a table after a Togavsu record, like `notes` or `matters`; the install check refuses it. Never change a migration after you ship it. Add a new one instead.
-6. Change the pages in `pages/` and the routes in `notes.go`. Keep the `context` and `csrf` hidden fields in every form.
+6. Change the pages in `pages/` and the routes in `notes.go`. Keep the `context` and `csrf` hidden fields in every form. Give every action on a page a JSON endpoint, and list each one in `openapi.json`. Change the `servers` address in `openapi.json` to `/m/<your id>`.
 7. If a firm might want a different number, make it a setting in the manifest. The kit's source check refuses bare numbers in Go code, so spell fixed ones in `fixed.go`.
 8. Run the tests and the package check above until they pass.
 
