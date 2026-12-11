@@ -55,3 +55,22 @@ help:
         - **Change a note:** press **Edit**, change the text, and press **Save**.
         - **Remove a note:** press **Delete**.
         - Each note holds up to 500 characters. An admin sets how many notes one person can keep.
+
+    - id: agents
+      title: Agent endpoints
+      keywords: [api, agent, openapi]
+      covers: []
+      body: |
+        Every screen action is also a JSON endpoint under `/m/quick-notes/api/`, described at `/m/quick-notes/api/openapi.json`.
+
+        Reads: GET `/m/quick-notes/api/notes`.
+        Actions: POST `/m/quick-notes/api/notes`, PATCH `/m/quick-notes/api/notes/{id}`,
+        DELETE `/m/quick-notes/api/notes/{id}`.
+
+        To call them, post `{}` to `POST /api/v1/modules/quick-notes/context-tokens` with a signed-in user's bearer token (scope `modules:read`), then send the returned `token` in the `X-Togavsu-Context-Token` header.
+
+        - A call reads and changes only the viewer's notes. Client sign-ins get `not_found`.
+        - Note text holds up to 500 characters, and spaces at the ends are trimmed. Blank text is refused with 422 `empty`, and longer text with 422 `too_long`.
+        - Adding a note is refused with 409 `full` when the viewer already has as many notes as the max_notes setting allows.
+        - Changing or deleting a note the viewer doesn't have is refused with 404 `missing`. A change checks the text first, so blank or long text answers 422 even then.
+        - The note id comes from the list or from the answer to adding a note.
