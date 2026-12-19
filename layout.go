@@ -66,6 +66,13 @@ var standardLayout = modulekit.LayoutArrangement{Panels: []modulekit.LayoutPanel
 // a post whose context field names another token is refused, and a post that carried
 // the token only in the header gets it as the form's context.
 func (s *Server) layoutForms(w http.ResponseWriter, r *http.Request) {
+	// Read the whole form before anything else touches it: finding the viewer can read
+	// the context field, which would hide a parsing error from every later read. A form
+	// that can't be read is refused, so a broken setup_id never opens the default.
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "The form could not be read.", http.StatusBadRequest)
+		return
+	}
 	v, err := s.viewer(r)
 	if errors.Is(err, errCoreDown) {
 		http.Error(w, err.Error()+".", http.StatusBadGateway)
@@ -75,7 +82,6 @@ func (s *Server) layoutForms(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	_ = r.ParseForm()
 	if posted := r.PostFormValue(modulekit.ContextParam); posted != "" && posted != v.Token {
 		http.Error(w, errNoViewer.Error(), http.StatusUnauthorized)
 		return

@@ -40,7 +40,7 @@ func TestStaffArrangesTab(t *testing.T) {
 	k := installed(t)
 	page := modulekit.LayoutPageID(id, "notes")
 	if list := k.Staff.Must(http.StatusOK, "GET", "/api/v1/layout-pages", nil); !strings.Contains(list.Body, `"`+page+`"`) {
-		t.Fatalf("layout-pages lacks %s: %s", page, list.Body)
+		t.Fatalf("layout-pages lacks %s: %d", page, list.Code)
 	}
 	tab := k.Tab(coretest.Staff, id, "notes", "")
 	if tab.Code != http.StatusOK || !slices.Equal(panels(tab.Body), []string{"add", "notes"}) || !strings.Contains(tab.Body, `id="page-setups"`) {
@@ -49,7 +49,7 @@ func TestStaffArrangesTab(t *testing.T) {
 	form := url.Values{"context": {field(tab.Body, "context")}, "page": {"notes"}, "back": {field(tab.Body, "back")},
 		"csrf": {field(tab.Body, "csrf")}, "panel": {"notes"}, "op": {"up"}, "past": {"add"}}
 	if r := k.Staff.Do("POST", "/m/"+id+"/layout/panel", form, "X-CSRF-Token", ""); r.Code != http.StatusSeeOther || !strings.HasPrefix(r.Loc, "/m/"+id+"/notes?") {
-		t.Fatalf("move: %d %s %s", r.Code, r.Loc, r.Body)
+		t.Fatalf("move: %d %s", r.Code, pathOnly(r.Loc))
 	}
 	// The browser follows the form's redirect back to the tab.
 	r := k.Staff.Do("POST", "/m/"+id+"/layout/panel", url.Values{"context": form["context"], "page": {"notes"}, "back": form["back"],
@@ -85,7 +85,7 @@ func TestStaffArrangesTabThroughAPI(t *testing.T) {
 			} `json:"panels"`
 		}
 		if err := json.Unmarshal([]byte(r.Body), &a); err != nil {
-			t.Fatalf("arrangement: %d %s", r.Code, r.Body)
+			t.Fatalf("arrangement: %d %s", r.Code, apiCode(r.Body))
 		}
 		var ids []string
 		for _, p := range a.Panels {
@@ -100,22 +100,22 @@ func TestStaffArrangesTabThroughAPI(t *testing.T) {
 		return k.NewClient().Do(method, "/m/"+id+"/api/layouts/"+path, body, coretest.ContextHeader, tok)
 	}
 	if r := api(staff, "GET", "notes", nil); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"add", "notes"}) {
-		t.Fatalf("standard read: %d %s", r.Code, r.Body)
+		t.Fatalf("standard read: %d %s", r.Code, apiCode(r.Body))
 	}
 	if r := api(staff, "POST", "notes/panels/notes/up", map[string]any{"past": "add"}); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"notes", "add"}) {
-		t.Fatalf("move: %d %s", r.Code, r.Body)
+		t.Fatalf("move: %d %s", r.Code, apiCode(r.Body))
 	}
 	if r := api(staff, "POST", "notes/panels/add/hide", nil); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"notes"}) {
-		t.Fatalf("hide: %d %s", r.Code, r.Body)
+		t.Fatalf("hide: %d %s", r.Code, apiCode(r.Body))
 	}
 	if tab := k.Tab(coretest.Staff, id, "notes", ""); !slices.Equal(panels(tab.Body), []string{"notes"}) {
 		t.Fatalf("drawn tab after the API changes: %v", panels(tab.Body))
 	}
 	if r := api(staff, "GET", "not-a-screen", nil); r.Code != http.StatusNotFound {
-		t.Fatalf("undeclared page: %d %s", r.Code, r.Body)
+		t.Fatalf("undeclared page: %d %s", r.Code, apiCode(r.Body))
 	}
 	if r := api(k.ContextFor(coretest.Attorney, id, ""), "GET", "notes", nil); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"add", "notes"}) {
-		t.Fatalf("attorney read: %d %s", r.Code, r.Body)
+		t.Fatalf("attorney read: %d %s", r.Code, apiCode(r.Body))
 	}
 }
 
@@ -159,14 +159,14 @@ func TestNamedDefaultResetAndLimitThroughAPI(t *testing.T) {
 	}
 	r := api("POST", "notes/setups", map[string]any{"name": "Daily", "default": true})
 	if r.Code != http.StatusOK {
-		t.Fatalf("save: %d %s", r.Code, r.Body)
+		t.Fatalf("save: %d %s", r.Code, apiCode(r.Body))
 	}
 	read(r)
 	if len(a.Setups) != 1 || a.Setups[0].Name != "Daily" || !a.Setups[0].Default || a.SetupLimit < 2 {
 		t.Fatalf("after save: %+v, limit %d", a.Setups, a.SetupLimit)
 	}
 	if r := api("POST", "notes/setups", map[string]any{"name": "Daily"}); r.Code != http.StatusConflict || !strings.Contains(r.Body, `"conflict"`) {
-		t.Fatalf("duplicate name: %d %s", r.Code, r.Body)
+		t.Fatalf("duplicate name: %d %s", r.Code, apiCode(r.Body))
 	}
 	if r := api("POST", "notes/panels/add/hide", nil); r.Code != http.StatusOK || !slices.Equal(read(r), []string{"notes"}) {
 		t.Fatalf("hide: %d", r.Code)
@@ -180,10 +180,30 @@ func TestNamedDefaultResetAndLimitThroughAPI(t *testing.T) {
 	limit := a.SetupLimit
 	for i := 1; i < limit; i++ {
 		if r := api("POST", "notes/setups", map[string]any{"name": "Setup " + string(rune('A'+i))}); r.Code != http.StatusOK {
-			t.Fatalf("save %d of %d: %d %s", i+1, limit, r.Code, r.Body)
+			t.Fatalf("save %d of %d: %d %s", i+1, limit, r.Code, apiCode(r.Body))
 		}
 	}
 	if r := api("POST", "notes/setups", map[string]any{"name": "One more"}); r.Code != http.StatusConflict || !strings.Contains(r.Body, `"layout_limit"`) {
-		t.Fatalf("past the limit: %d %s", r.Code, r.Body)
+		t.Fatalf("past the limit: %d %s", r.Code, apiCode(r.Body))
 	}
+}
+
+// apiCode is the error code a JSON answer names, for failure messages that must not
+// print whole answers.
+func apiCode(body string) string {
+	var p struct {
+		Code string `json:"code"`
+	}
+	if json.Unmarshal([]byte(body), &p) != nil || p.Code == "" {
+		return "no code"
+	}
+	return p.Code
+}
+
+// pathOnly is a redirect address without its query, which can carry a context token.
+func pathOnly(loc string) string {
+	if i := strings.IndexByte(loc, '?'); i >= 0 {
+		return loc[:i]
+	}
+	return loc
 }

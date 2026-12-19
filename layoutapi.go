@@ -55,7 +55,13 @@ func (s *Server) layoutAPI(c layoutCall) http.HandlerFunc {
 		var in any
 		if c.in != nil {
 			in = c.in()
-			if err := json.NewDecoder(r.Body).Decode(in); err != nil && !errors.Is(err, io.EOF) {
+			dec := json.NewDecoder(r.Body)
+			if err := dec.Decode(in); err != nil && !errors.Is(err, io.EOF) {
+				layoutRefuse(w, "invalid")
+				return
+			}
+			// One JSON value only: content after it is refused, not ignored.
+			if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 				layoutRefuse(w, "invalid")
 				return
 			}

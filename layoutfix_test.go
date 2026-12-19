@@ -335,3 +335,42 @@ func TestTabColumnsAndMode(t *testing.T) {
 		t.Fatal("with the main column empty, the side panel is not in the side column")
 	}
 }
+
+// A layout form that can't be read is refused before the viewer check or any change: a
+// reset whose setup_id is broken must not open the default arrangement.
+func TestLayoutFormRefusesBrokenForm(t *testing.T) {
+	core, h, _ := newAPICore(t)
+	core.answer(http.StatusOK, `{"acknowledged":true}`)
+	for _, body := range []string{
+		"page=notes&back=%2Fm%2Fquick-notes%2Fnotes&setup_id=%zz",
+		"context=%zz&page=notes&back=%2Fm%2Fquick-notes%2Fnotes",
+	} {
+		r := httptest.NewRequest(http.MethodPost, "/layout/reset", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set(modulekit.ContextHeader, core.staff)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		core.mu.Lock()
+		calls := len(core.seen)
+		core.mu.Unlock()
+		if w.Code != http.StatusBadRequest || calls != 0 {
+			t.Fatalf("broken form: %d, %d layout calls", w.Code, calls)
+		}
+	}
+}
+
+// A layout JSON body is one value: content after it is refused before the core is called.
+func TestLayoutAPIRefusesTrailingJSON(t *testing.T) {
+	core, h, _ := newAPICore(t)
+	core.answer(http.StatusOK, `{"acknowledged":true}`)
+	w := call(h, http.MethodPost, "/api/layouts/notes/setups", core.staff, `{"name":"Daily"} {"name":"Other"}`)
+	core.mu.Lock()
+	calls := len(core.seen)
+	core.mu.Unlock()
+	if w.Code != http.StatusBadRequest || calls != 0 {
+		t.Fatalf("trailing content: %d, %d layout calls", w.Code, calls)
+	}
+	if w := call(h, http.MethodPost, "/api/layouts/notes/setups", core.staff, "{\"name\":\"Daily\"}\n"); w.Code != http.StatusOK {
+		t.Fatalf("one value with a newline: %d", w.Code)
+	}
+}
