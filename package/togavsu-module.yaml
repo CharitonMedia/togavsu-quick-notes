@@ -2,7 +2,7 @@
 # This is also the sample module. Copy this file when you start your own.
 id: quick-notes
 name: Quick Notes
-version: "1.0.1"
+version: "1.0.2"
 author: Chariton Media
 homepage: https://github.com/CharitonMedia/togavsu-quick-notes
 license: Same as Togavsu
@@ -36,6 +36,17 @@ tabs:
     title: Quick Notes
     placement: home
     path: /notes
+# Screens each person can arrange. List each screen's panels in the order the page draws
+# them before anyone changes it. The core keeps each person's arrangement; layout.go
+# draws the tab in that order.
+layout_pages:
+  - id: notes
+    title: Quick Notes tab
+    panels:
+      - id: add
+        title: Add a note
+      - id: notes
+        title: Your notes
 settings:
   - key: max_notes
     label: Most notes one person can keep
@@ -55,6 +66,7 @@ help:
         - **Change a note:** press **Edit**, change the text, and press **Save**.
         - **Remove a note:** press **Delete**.
         - Each note holds up to 500 characters. An admin sets how many notes one person can keep.
+        - On the **Quick Notes** tab, click **Customize** to move or hide its panels, and **Save as** to keep a setup. Only you see your arrangement.
 
     - id: agents
       title: Agent endpoints

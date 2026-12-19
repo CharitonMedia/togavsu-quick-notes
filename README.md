@@ -28,6 +28,7 @@ The module card has one setting: **Most notes one person can keep**. It starts a
 | `core.go` | Calls back to Togavsu: who is looking, the firm's time zone, and the `max_notes` setting. |
 | `store.go` | Reads and writes notes. Every query names the owner. |
 | `web.go` | The widget and tab pages, and the JSON endpoints the forms post to. |
+| `layout.go` | Reads how each person arranged the tab, and takes the Customize forms. |
 | `openapi.json` | Describes every JSON endpoint. Togavsu turns each one into a tool an agent can call. |
 | `fixed.go` | Fixed numbers, like the 500-character limit. |
 | `pages/` | The page template, the stylesheet, and a small script that keeps the page signed in. |
@@ -55,6 +56,16 @@ Forms on the page post to the same JSON endpoints an agent uses:
 Send the context token in the `X-Togavsu-Context-Token` header.
 
 Togavsu reads `openapi.json` and turns each endpoint in it into a tool, so a firm's agents can do anything a person can do on the page. When you add a JSON endpoint, add it to `openapi.json` too, with an `operationId` and a `summary`. A test fails if you forget.
+
+## Screens people can arrange
+
+Each person can move, hide, and save the panels of the **Quick Notes** tab. Three parts make that work:
+
+1. The manifest lists the tab under `layout_pages`, with its panels in their standard order (`add`, then `notes`).
+2. `layout.go` asks Togavsu for the viewer's arrangement with `modulekit.LayoutViewFor`, and mounts `modulekit.LayoutFormHandler` at `/layout/` for the setup bar and Customize buttons.
+3. `pages/page.html` draws the setup bar, then each panel in the viewer's order, each with its Customize buttons.
+
+If Togavsu can't answer, the tab draws the panels in the standard order with no setup bar, so the page always works. The core's `docs/modules/LAYOUTS.md` explains the rest.
 
 ## Run the tests
 
