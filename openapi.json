@@ -159,6 +159,9 @@
      },
      {
       "$ref": "#/components/parameters/LayoutOp"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "requestBody": {
@@ -191,10 +194,13 @@
    "post": {
     "operationId": "saveLayoutSetup",
     "summary": "Save the viewer's arrangement of a screen as a named setup",
-    "description": "Refused with code layout_limit (409) when the viewer already has the most saved setups for the screen.",
+    "description": "Refused with code layout_limit (409) when the viewer already has the most saved setups for the screen. Refused with code conflict (409) when the viewer already has a setup with that name.",
     "parameters": [
      {
       "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "requestBody": {
@@ -237,6 +243,9 @@
      },
      {
       "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "responses": {
@@ -259,6 +268,9 @@
      },
      {
       "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "responses": {
@@ -281,6 +293,9 @@
      },
      {
       "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "responses": {
@@ -303,6 +318,9 @@
      },
      {
       "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "requestBody": {
@@ -328,7 +346,8 @@
      "default": {
       "$ref": "#/components/responses/LayoutError"
      }
-    }
+    },
+    "description": "Refused with code conflict (409) when the viewer already has a setup with that name."
    }
   },
   "/api/layouts/{page}/setups/{setup_id}": {
@@ -341,6 +360,9 @@
      },
      {
       "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "responses": {
@@ -360,6 +382,9 @@
     "parameters": [
      {
       "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "requestBody": {
@@ -396,6 +421,9 @@
     "parameters": [
      {
       "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "requestBody": {
@@ -489,11 +517,20 @@
     "schema": {
      "type": "string"
     }
+   },
+   "IdempotencyKey": {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "required": false,
+    "description": "Makes the call safe to retry: the core makes a layout change with the same key once",
+    "schema": {
+     "type": "string"
+    }
    }
   },
   "responses": {
    "Error": {
-    "description": "Refused. code is unauthorized (401), not_found (404, not firm staff), missing (404), empty or too_long (422), full (409), or failed (500).",
+    "description": "Refused. code is unauthorized (401), unavailable (502, the core can't be reached to check the context token), not_found (404, not firm staff), missing (404), empty or too_long (422), full (409), or failed (500).",
     "content": {
      "application/json": {
       "schema": {
@@ -503,7 +540,7 @@
     }
    },
    "LayoutError": {
-    "description": "Refused. code is unauthorized (401), invalid (400), forbidden (403), not_found (404, not a declared screen, panel, or setup, or not firm staff), layout_limit (409, the most saved setups), or unavailable (502, the core can't be reached).",
+    "description": "Refused. code is unauthorized (401), invalid (400), forbidden (403), scope_denied (403, the module lacks a layout permission), not_found (404, not a declared screen, panel, or setup, or not firm staff), layout_limit (409, the most saved setups), conflict (409, a setup with that name already exists), idempotency_conflict (409, the Idempotency-Key was used for another call), or unavailable (502, the core can't be reached).",
     "content": {
      "application/json": {
       "schema": {

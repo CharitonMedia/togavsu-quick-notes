@@ -33,12 +33,15 @@ var messages = map[string]string{
 	"missing":  "That note is gone. It may have been deleted in another window.",
 	"failed":   "Quick Notes couldn't save that. Try again.",
 	// Layout refusals (layoutapi.go).
-	"invalid":      "That layout change isn't valid. Check the op, page, and body.",
-	"unauthorized": "Open Quick Notes from Togavsu.",
-	"forbidden":    "You can't make that layout change.",
-	"not_found":    "That screen, panel, or setup wasn't found.",
-	"layout_limit": "You have the most saved setups allowed for this screen. Delete one to save another.",
-	"unavailable":  "Screen layouts aren't available right now. Try again.",
+	"invalid":              "That layout change isn't valid. Check the op, page, and body.",
+	"unauthorized":         "Open Quick Notes from Togavsu.",
+	"forbidden":            "You can't make that layout change.",
+	"not_found":            "That screen, panel, or setup wasn't found.",
+	"layout_limit":         "You have the most saved setups allowed for this screen. Delete one to save another.",
+	"conflict":             "You already have a saved setup with that name. Pick another name.",
+	"idempotency_conflict": "That Idempotency-Key was already used for a different layout change.",
+	"scope_denied":         "Quick Notes lacks the layout permission this change needs.",
+	"unavailable":          "Screen layouts aren't available right now. Try again.",
 }
 
 // returnPages are the only pages a form may name in "return".
@@ -76,6 +79,10 @@ type panelData struct {
 func (s *Server) page(name string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.viewer(r)
+		if errors.Is(err, errCoreDown) {
+			http.Error(w, err.Error()+".", http.StatusBadGateway)
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusUnauthorized)
 			return
@@ -96,7 +103,7 @@ func (s *Server) page(name string) http.HandlerFunc {
 			CSRF:    r.Header.Get(modulekit.FrameSessionCSRFHeader),
 			Message: messages[r.URL.Query().Get("msg")]}
 		if name == "notes" {
-			d.Layout, d.Live = s.layout(r)
+			d.Layout, d.Live = s.layout(r, v)
 			d.Main, d.Side = d.Layout.Column("", false), d.Layout.Column("", true)
 		}
 		var buf bytes.Buffer
@@ -159,6 +166,10 @@ func noteBody(r *http.Request) (string, error) {
 func (s *Server) start(w http.ResponseWriter, r *http.Request) (viewer, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, bodyMaxBytes)
 	v, err := s.viewer(r)
+	if errors.Is(err, errCoreDown) {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"code": "unavailable", "message": err.Error() + "."})
+		return v, false
+	}
 	if err != nil {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"code": "unauthorized", "message": err.Error()})
 		return v, false

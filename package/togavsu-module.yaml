@@ -94,4 +94,6 @@ help:
         - Changing or deleting a note the viewer doesn't have is refused with 404 `missing`. A change checks the text first, so blank or long text answers 422 even then.
         - The note id comes from the list or from the answer to adding a note.
         - The layout calls read and change how the viewer arranged the Quick Notes tab, the same as the Customize buttons and the setup bar. The page is `notes`; any other page answers 404 `not_found`. The panels are `add` and `notes`. `{op}` is `hide`, `show`, `up`, `down`, `side`, or `main`, and the body may name the shown panel to move past as `{"past": "add"}`.
-        - Save as takes `{"name", "default"}`, rename takes `{"name"}`, reset may take `{"setup_id"}`, and role-layout takes `{"role"}` and works only for admins. Each answers the arrangement after the change. A full set of saved setups answers 409 `layout_limit`.
+        - Save as takes `{"name", "default"}`, rename takes `{"name"}`, reset may take `{"setup_id"}`, and role-layout takes `{"role"}` and works only for admins. Each answers the arrangement after the change. A full set of saved setups answers 409 `layout_limit`, and a name the viewer already uses for a setup answers 409 `conflict`.
+        - The layout changes take an `Idempotency-Key` header, which goes on to the core, so a retried call is made once.
+        - A call answers 401 `unauthorized` when the context token is missing or not valid, and 502 `unavailable` when Togavsu can't be reached to check it.

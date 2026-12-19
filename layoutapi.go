@@ -60,7 +60,7 @@ func (s *Server) layoutAPI(c layoutCall) http.HandlerFunc {
 				return
 			}
 		}
-		a, err := c.do(r, s.layoutClient(), v.Token, page, in)
+		a, err := c.do(r, s.layoutClientFor(r), v.Token, page, in)
 		if errors.Is(err, errBadOp) {
 			layoutRefuse(w, "invalid")
 			return
@@ -81,6 +81,7 @@ func (s *Server) layoutAPI(c layoutCall) http.HandlerFunc {
 // layoutStatus is the status each layout refusal answers with.
 var layoutStatus = map[string]int{"invalid": http.StatusBadRequest, "unauthorized": http.StatusUnauthorized,
 	"forbidden": http.StatusForbidden, "not_found": http.StatusNotFound, "layout_limit": http.StatusConflict,
+	"conflict": http.StatusConflict, "idempotency_conflict": http.StatusConflict, "scope_denied": http.StatusForbidden,
 	"unavailable": http.StatusBadGateway}
 
 func layoutRefuse(w http.ResponseWriter, code string) {
@@ -100,9 +101,52 @@ func layoutCode(err error) string {
 		return "not_found"
 	case "layout_limit":
 		return "layout_limit"
+	case "conflict":
+		return "conflict"
+	case "idempotency_conflict":
+		return "idempotency_conflict"
+	case "scope_denied":
+		return "scope_denied"
 	default:
 		return "unavailable"
 	}
+}
+
+// layoutClientFor is the layout client for one agent call: it passes the caller's
+// Idempotency-Key on to the core, so a retried call is made once.
+func (s *Server) layoutClientFor(r *http.Request) modulekit.LayoutClient {
+	lc := s.layoutClient()
+	key := r.Header.Get(idempotencyHeader)
+	if key == "" {
+		return lc
+	}
+	base := lc.HTTP
+	if base == nil {
+		base = http.DefaultClient
+	}
+	c := *base
+	c.Transport = keyTransport{next: c.Transport, key: key}
+	lc.HTTP = &c
+	return lc
+}
+
+// idempotencyHeader is the header that makes a write safe to retry.
+const idempotencyHeader = "Idempotency-Key"
+
+// keyTransport adds one Idempotency-Key to the requests it sends.
+type keyTransport struct {
+	next http.RoundTripper
+	key  string
+}
+
+func (t keyTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	next := t.next
+	if next == nil {
+		next = http.DefaultTransport
+	}
+	r = r.Clone(r.Context())
+	r.Header.Set(idempotencyHeader, t.key)
+	return next.RoundTrip(r)
 }
 
 // Bodies the layout endpoints read. Every field may be left out.

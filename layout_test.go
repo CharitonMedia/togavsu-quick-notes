@@ -21,7 +21,7 @@ var panelIDs = regexp.MustCompile(`<section class="card panel" id="panel-([a-z]+
 func tab(t *testing.T, s *Server, r *http.Request) (string, []string) {
 	t.Helper()
 	d := pageData{Page: "notes", Context: r.URL.Query().Get("context"), Max: noteMaxChars, Zone: time.UTC}
-	d.Layout, d.Live = s.layout(r)
+	d.Layout, d.Live = s.layout(r, viewer{Token: contextToken(r)})
 	d.Main, d.Side = d.Layout.Column("", false), d.Layout.Column("", true)
 	var buf bytes.Buffer
 	if err := pages.ExecuteTemplate(&buf, "page", d); err != nil {
@@ -88,7 +88,7 @@ func TestTabLayoutRoundTrip(t *testing.T) {
 	screen := httptest.NewRequest(http.MethodGet, "/notes?context="+ctx+"&edit=1", nil)
 	page, ids := tab(t, s, screen)
 	if !slices.Equal(ids, []string{"add", "notes"}) || !strings.Contains(page, `id="page-setups"`) || !strings.Contains(page, `action="/m/quick-notes/layout/panel"`) {
-		t.Fatalf("standard tab: %v\n%s", ids, page)
+		t.Fatalf("standard tab: %v, setup bar %t", ids, strings.Contains(page, `id="page-setups"`))
 	}
 	f := url.Values{"context": {ctx}, "page": {"notes"}, "back": {"/m/quick-notes/notes?context=" + ctx}, "panel": {"notes"}, "op": {"up"}, "past": {"add"}}
 	r := httptest.NewRequest(http.MethodPost, "/layout/panel", strings.NewReader(f.Encode()))
@@ -96,7 +96,7 @@ func TestTabLayoutRoundTrip(t *testing.T) {
 	rec := httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, r)
 	if rec.Code != http.StatusSeeOther || !strings.HasPrefix(rec.Header().Get("Location"), "/m/quick-notes/notes?") {
-		t.Fatalf("panel post: %d %s", rec.Code, rec.Header().Get("Location"))
+		t.Fatalf("panel post: %d, back to the tab %t", rec.Code, strings.HasPrefix(rec.Header().Get("Location"), "/m/quick-notes/notes?"))
 	}
 	if _, ids = tab(t, s, screen); !slices.Equal(ids, []string{"notes", "add"}) {
 		t.Fatalf("after the move: %v (core calls %v)", ids, *calls)
@@ -126,6 +126,6 @@ func TestTabLayoutBackDropsMessage(t *testing.T) {
 	page, _ := tab(t, New(Config{Core: core.URL, Token: testToken(t)}), httptest.NewRequest(http.MethodGet, "/notes?context="+ctx+"&msg=full", nil))
 	back := regexp.MustCompile(`name="back" value="([^"]*)"`).FindStringSubmatch(page)
 	if back == nil || strings.Contains(back[one], "msg=") || !strings.Contains(back[one], "context="+ctx) {
-		t.Fatalf("back: %v", back)
+		t.Fatalf("back field found %t, keeps the message %t", back != nil, back != nil && strings.Contains(back[one], "msg="))
 	}
 }
