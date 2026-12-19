@@ -92,6 +92,18 @@ func (s *Server) Handler() http.Handler {
 	// They run the same handlers as PATCH and DELETE above.
 	m.HandleFunc("POST /api/notes/{id}", s.editNote)
 	m.HandleFunc("POST /api/notes/{id}/delete", s.deleteNote)
+	// The tab's layout for agents (layoutapi.go): the same changes the setup bar and the
+	// Customize buttons make, as JSON.
+	m.HandleFunc("GET /api/layouts/{page}", s.layoutAPI(getLayout))
+	m.HandleFunc("POST /api/layouts/{page}/panels/{panel}/{op}", s.layoutAPI(changeLayoutPanel))
+	m.HandleFunc("POST /api/layouts/{page}/setups", s.layoutAPI(saveLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/apply", s.layoutAPI(applyLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/default", s.layoutAPI(defaultLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/rename", s.layoutAPI(renameLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/overwrite", s.layoutAPI(overwriteLayoutSetup))
+	m.HandleFunc("DELETE /api/layouts/{page}/setups/{setup_id}", s.layoutAPI(deleteLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/reset", s.layoutAPI(resetLayout))
+	m.HandleFunc("POST /api/layouts/{page}/role-layout", s.layoutAPI(setRoleLayout))
 	// The tab's setup bar and Customize buttons post here (layout.go).
 	m.HandleFunc("POST /layout/{action}", s.layoutForms)
 	m.HandleFunc("GET /static/{name}", s.static)

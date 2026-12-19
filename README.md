@@ -2,17 +2,19 @@
 
 Quick Notes puts yellow sticky notes on the Togavsu Home page. Each person adds, edits, and deletes their own notes, and nobody else sees them. A note holds up to 500 characters.
 
-It's also the sample module. If you want to build a module for the Togavsu marketplace, copy this repository and change it. It's small on purpose: one widget, one tab, one table, one setting, and one permission.
+It's also the sample module. If you want to build a module for the Togavsu marketplace, copy this repository and change it. It's small on purpose: one widget, one tab, one table, one setting, and three permissions.
 
 Quick Notes makes no internet calls and uses no AI.
 
 ## What a firm sees at install
 
-An admin installs **Quick Notes** from **Administrative > Modules and marketplace**. The install screen asks for one permission:
+An admin installs **Quick Notes** from **Administrative > Modules and marketplace**. The install screen asks for three permissions:
 
 | Permission | Required | Why |
 | --- | --- | --- |
 | `firm:read` | yes | Show the time each note was saved in your firm's time zone |
+| `layouts:read` | yes | Show each person's arrangement of the Quick Notes tab |
+| `layouts:write` | yes | Save each person's changes to how the Quick Notes tab is arranged |
 
 Under that it says the module doesn't connect to the internet. After the admin approves, the **Quick Notes** widget can go on anyone's Home page, and **Quick Notes** shows as a Home tab.
 
@@ -22,13 +24,14 @@ The module card has one setting: **Most notes one person can keep**. It starts a
 
 | File | What it does |
 | --- | --- |
-| `package/togavsu-module.yaml` | The manifest. It names the module, its image, its one permission, its widget and tab, its setting, and its help page. The admin reads this on the install screen. |
+| `package/togavsu-module.yaml` | The manifest. It names the module, its image, its permissions, its widget and tab, its setting, and its help page. The admin reads this on the install screen. |
 | `package/migrations/0001_notes.sql` | Makes the `sticky_notes` table in the module's own database schema. |
 | `notes.go` | The module's id, version, and web routes. Start reading here. |
 | `core.go` | Calls back to Togavsu: who is looking, the firm's time zone, and the `max_notes` setting. |
 | `store.go` | Reads and writes notes. Every query names the owner. |
 | `web.go` | The widget and tab pages, and the JSON endpoints the forms post to. |
 | `layout.go` | Reads how each person arranged the tab, and takes the Customize forms. |
+| `layoutapi.go` | The same layout changes as JSON endpoints for agents. |
 | `openapi.json` | Describes every JSON endpoint. Togavsu turns each one into a tool an agent can call. |
 | `fixed.go` | Fixed numbers, like the 500-character limit. |
 | `pages/` | The page template, the stylesheet, and a small script that keeps the page signed in. |
@@ -51,6 +54,7 @@ Forms on the page post to the same JSON endpoints an agent uses:
 | `POST /m/quick-notes/api/notes` | Add a note: `{"body": "..."}` |
 | `PATCH /m/quick-notes/api/notes/{id}` | Change a note: `{"body": "..."}` |
 | `DELETE /m/quick-notes/api/notes/{id}` | Delete a note |
+| `GET /m/quick-notes/api/layouts/notes` | How you arranged the tab (the other layout calls are below) |
 | `GET /m/quick-notes/api/openapi.json` | The description of these endpoints |
 
 Send the context token in the `X-Togavsu-Context-Token` header.
@@ -64,6 +68,9 @@ Each person can move, hide, and save the panels of the **Quick Notes** tab. Thre
 1. The manifest lists the tab under `layout_pages`, with its panels in their standard order (`add`, then `notes`).
 2. `layout.go` asks Togavsu for the viewer's arrangement with `modulekit.LayoutViewFor`, and mounts `modulekit.LayoutFormHandler` at `/layout/` for the setup bar and Customize buttons.
 3. `pages/page.html` draws the setup bar, then each panel in the viewer's order, each with its Customize buttons.
+4. `layoutapi.go` gives agents the same changes as JSON: `GET /m/quick-notes/api/layouts/notes` reads the arrangement, and POST `.../panels/{panel}/{op}`, `.../setups`, `.../setups/{setup_id}/apply`, `/default`, `/rename`, `/overwrite`, `.../reset`, and `.../role-layout`, and DELETE `.../setups/{setup_id}`, change it.
+
+The manifest asks for `layouts:read` and `layouts:write`. Without both, Togavsu won't hand back an arrangement.
 
 If Togavsu can't answer, the tab draws the panels in the standard order with no setup bar, so the page always works. The core's `docs/modules/LAYOUTS.md` explains the rest.
 

@@ -20,7 +20,7 @@ var panelIDs = regexp.MustCompile(`<section class="card panel" id="panel-([a-z]+
 // tab draws the Quick Notes tab for r without the database: no notes.
 func tab(t *testing.T, s *Server, r *http.Request) (string, []string) {
 	t.Helper()
-	d := pageData{Page: "notes", Context: "staff-token", Max: noteMaxChars, Zone: time.UTC}
+	d := pageData{Page: "notes", Context: r.URL.Query().Get("context"), Max: noteMaxChars, Zone: time.UTC}
 	d.Layout, d.Live = s.layout(r)
 	d.Main, d.Side = d.Layout.Column("", false), d.Layout.Column("", true)
 	var buf bytes.Buffer
@@ -83,13 +83,14 @@ func TestStandardLayoutMatchesManifest(t *testing.T) {
 // changes the order the next draw shows.
 func TestTabLayoutRoundTrip(t *testing.T) {
 	core, calls := layoutCore(t)
-	s := New(Config{Core: core.URL, Token: "module-token"})
-	screen := httptest.NewRequest(http.MethodGet, "/notes?context=staff-token&edit=1", nil)
+	s := New(Config{Core: core.URL, Token: testToken(t)})
+	ctx := testToken(t)
+	screen := httptest.NewRequest(http.MethodGet, "/notes?context="+ctx+"&edit=1", nil)
 	page, ids := tab(t, s, screen)
 	if !slices.Equal(ids, []string{"add", "notes"}) || !strings.Contains(page, `id="page-setups"`) || !strings.Contains(page, `action="/m/quick-notes/layout/panel"`) {
 		t.Fatalf("standard tab: %v\n%s", ids, page)
 	}
-	f := url.Values{"context": {"staff-token"}, "page": {"notes"}, "back": {"/m/quick-notes/notes?context=staff-token"}, "panel": {"notes"}, "op": {"up"}, "past": {"add"}}
+	f := url.Values{"context": {ctx}, "page": {"notes"}, "back": {"/m/quick-notes/notes?context=" + ctx}, "panel": {"notes"}, "op": {"up"}, "past": {"add"}}
 	r := httptest.NewRequest(http.MethodPost, "/layout/panel", strings.NewReader(f.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -107,12 +108,24 @@ func TestTabLayoutRoundTrip(t *testing.T) {
 func TestTabFallBackWithNoCore(t *testing.T) {
 	gone := httptest.NewServer(http.NotFoundHandler())
 	gone.Close()
-	page, ids := tab(t, New(Config{Core: gone.URL, Token: "module-token"}), httptest.NewRequest(http.MethodGet, "/notes?context=staff-token&edit=1", nil))
+	page, ids := tab(t, New(Config{Core: gone.URL, Token: testToken(t)}), httptest.NewRequest(http.MethodGet, "/notes?context="+testToken(t)+"&edit=1", nil))
 	if !slices.Equal(ids, []string{"add", "notes"}) || strings.Contains(page, "page-setups") || strings.Contains(page, "/ui/static/app.css") {
 		t.Fatalf("fallback: %v", ids)
 	}
 	var buf bytes.Buffer
 	if err := pages.ExecuteTemplate(&buf, "page", pageData{Page: "widget", Zone: time.UTC}); err != nil || strings.Contains(buf.String(), "panel") {
 		t.Fatalf("widget: %v %s", err, buf.String())
+	}
+}
+
+// A note form's message shows once: the layout forms go back to the tab without it, and
+// keep the context token.
+func TestTabLayoutBackDropsMessage(t *testing.T) {
+	core, _ := layoutCore(t)
+	ctx := testToken(t)
+	page, _ := tab(t, New(Config{Core: core.URL, Token: testToken(t)}), httptest.NewRequest(http.MethodGet, "/notes?context="+ctx+"&msg=full", nil))
+	back := regexp.MustCompile(`name="back" value="([^"]*)"`).FindStringSubmatch(page)
+	if back == nil || strings.Contains(back[one], "msg=") || !strings.Contains(back[one], "context="+ctx) {
+		t.Fatalf("back: %v", back)
 	}
 }

@@ -1,6 +1,7 @@
 package acceptance
 
 import (
+	"encoding/json"
 	"html"
 	"net/http"
 	"net/url"
@@ -55,5 +56,52 @@ func TestStaffArrangesTab(t *testing.T) {
 	}
 	if tab = k.Tab(coretest.Attorney, id, "notes", ""); !slices.Equal(panels(tab.Body), []string{"add", "notes"}) {
 		t.Fatalf("the attorney's tab changed: %v", panels(tab.Body))
+	}
+}
+
+// An agent arranges the tab through the module's JSON endpoints on the real core: the
+// change shows on the next read and on the drawn tab, an undeclared page answers 404,
+// and the attorney's arrangement stays standard.
+func TestStaffArrangesTabThroughAPI(t *testing.T) {
+	k := installed(t)
+	shown := func(r coretest.Resp) []string {
+		var a struct {
+			Panels []struct {
+				ID     string `json:"id"`
+				Hidden bool   `json:"hidden"`
+			} `json:"panels"`
+		}
+		if err := json.Unmarshal([]byte(r.Body), &a); err != nil {
+			t.Fatalf("arrangement: %d %s", r.Code, r.Body)
+		}
+		var ids []string
+		for _, p := range a.Panels {
+			if !p.Hidden {
+				ids = append(ids, p.ID)
+			}
+		}
+		return ids
+	}
+	staff := k.ContextFor(coretest.Staff, id, "")
+	api := func(tok, method, path string, body any) coretest.Resp {
+		return k.NewClient().Do(method, "/m/"+id+"/api/layouts/"+path, body, coretest.ContextHeader, tok)
+	}
+	if r := api(staff, "GET", "notes", nil); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"add", "notes"}) {
+		t.Fatalf("standard read: %d %s", r.Code, r.Body)
+	}
+	if r := api(staff, "POST", "notes/panels/notes/up", map[string]any{"past": "add"}); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"notes", "add"}) {
+		t.Fatalf("move: %d %s", r.Code, r.Body)
+	}
+	if r := api(staff, "POST", "notes/panels/add/hide", nil); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"notes"}) {
+		t.Fatalf("hide: %d %s", r.Code, r.Body)
+	}
+	if tab := k.Tab(coretest.Staff, id, "notes", ""); !slices.Equal(panels(tab.Body), []string{"notes"}) {
+		t.Fatalf("drawn tab after the API changes: %v", panels(tab.Body))
+	}
+	if r := api(staff, "GET", "not-a-screen", nil); r.Code != http.StatusNotFound {
+		t.Fatalf("undeclared page: %d %s", r.Code, r.Body)
+	}
+	if r := api(k.ContextFor(coretest.Attorney, id, ""), "GET", "notes", nil); r.Code != http.StatusOK || !slices.Equal(shown(r), []string{"add", "notes"}) {
+		t.Fatalf("attorney read: %d %s", r.Code, r.Body)
 	}
 }

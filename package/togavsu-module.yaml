@@ -11,10 +11,14 @@ container:
   image: ghcr.io/charitonmedia/togavsu-quick-notes
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
   port: 8080
-# The one thing this module asks for. The install screen shows the reason.
+# What this module asks for. The install screen shows each reason.
 permissions:
   - scope: firm:read
     reason: Show the time each note was saved in your firm's time zone.
+  - scope: layouts:read
+    reason: Show each person's arrangement of the Quick Notes tab.
+  - scope: layouts:write
+    reason: Save each person's changes to how the Quick Notes tab is arranged.
 # No internet. The module talks only to Togavsu and its own tables.
 network: []
 widgets:
@@ -78,6 +82,9 @@ help:
         Reads: GET `/m/quick-notes/api/notes`.
         Actions: POST `/m/quick-notes/api/notes`, PATCH `/m/quick-notes/api/notes/{id}`,
         DELETE `/m/quick-notes/api/notes/{id}`.
+        Tab layout: GET `/m/quick-notes/api/layouts/notes`, and POST `.../panels/{panel}/{op}`,
+        `.../setups`, `.../setups/{setup_id}/apply`, `/default`, `/rename`, and `/overwrite`,
+        `.../reset`, and `.../role-layout`, and DELETE `.../setups/{setup_id}`.
 
         To call them, post `{}` to `POST /api/v1/modules/quick-notes/context-tokens` with a signed-in user's bearer token (scope `modules:read`), then send the returned `token` in the `X-Togavsu-Context-Token` header.
 
@@ -86,3 +93,5 @@ help:
         - Adding a note is refused with 409 `full` when the viewer already has as many notes as the max_notes setting allows.
         - Changing or deleting a note the viewer doesn't have is refused with 404 `missing`. A change checks the text first, so blank or long text answers 422 even then.
         - The note id comes from the list or from the answer to adding a note.
+        - The layout calls read and change how the viewer arranged the Quick Notes tab, the same as the Customize buttons and the setup bar. The page is `notes`; any other page answers 404 `not_found`. The panels are `add` and `notes`. `{op}` is `hide`, `show`, `up`, `down`, `side`, or `main`, and the body may name the shown panel to move past as `{"past": "add"}`.
+        - Save as takes `{"name", "default"}`, rename takes `{"name"}`, reset may take `{"setup_id"}`, and role-layout takes `{"role"}` and works only for admins. Each answers the arrangement after the change. A full set of saved setups answers 409 `layout_limit`.

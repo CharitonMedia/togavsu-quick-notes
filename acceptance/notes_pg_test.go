@@ -102,7 +102,7 @@ func noteID(t *testing.T, notes []any, i int) string {
 	return s
 }
 
-// The install screen asks for one permission with its reason and no internet. Nothing
+// The install screen asks for three permissions with their reasons and no internet. Nothing
 // runs before approval; after it, the schema exists and the widget is on offer.
 func TestInstall(t *testing.T) {
 	k := newKit(t)
@@ -114,9 +114,14 @@ func TestInstall(t *testing.T) {
 	if !strings.Contains(tab, `name="scope:firm:read"`) || !strings.Contains(tab, "Show the time each note was saved in your firm's time zone.") {
 		t.Fatal("the Modules tab doesn't offer firm:read with its reason")
 	}
+	for _, p := range []string{"layouts:read", "layouts:write"} {
+		if !strings.Contains(tab, `name="scope:`+p+`"`) {
+			t.Fatalf("the Modules tab doesn't offer %s", p)
+		}
+	}
 	// Each decision is a pair of radio buttons, Approve and Decline.
-	if n := strings.Count(tab, `value="approve"`); n != 1 {
-		t.Fatalf("the Modules tab asks for %d decisions, want 1", n)
+	if n := strings.Count(tab, `value="approve"`); n != 3 {
+		t.Fatalf("the Modules tab asks for %d decisions, want 3", n)
 	}
 	k.ApproveAll(id)
 	if !k.SchemaExists(id) || len(k.Runtime.Deployments()) == 0 {

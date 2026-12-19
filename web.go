@@ -32,6 +32,13 @@ var messages = map[string]string{
 	"full":     "You have the most notes allowed. Delete one to add another.",
 	"missing":  "That note is gone. It may have been deleted in another window.",
 	"failed":   "Quick Notes couldn't save that. Try again.",
+	// Layout refusals (layoutapi.go).
+	"invalid":      "That layout change isn't valid. Check the op, page, and body.",
+	"unauthorized": "Open Quick Notes from Togavsu.",
+	"forbidden":    "You can't make that layout change.",
+	"not_found":    "That screen, panel, or setup wasn't found.",
+	"layout_limit": "You have the most saved setups allowed for this screen. Delete one to save another.",
+	"unavailable":  "Screen layouts aren't available right now. Try again.",
 }
 
 // returnPages are the only pages a form may name in "return".

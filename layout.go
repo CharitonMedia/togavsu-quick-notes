@@ -22,12 +22,17 @@ func (s *Server) layoutClient() modulekit.LayoutClient {
 // layout reads how the viewer arranged the tab. live is false when the core can't
 // answer; the tab then draws the panels in the manifest's order, with no setup bar.
 func (s *Server) layout(r *http.Request) (v modulekit.LayoutView, live bool) {
+	if q := r.URL.Query(); q.Has("msg") {
+		// A note form's message is for this one draw; a layout change goes back to
+		// the tab without it.
+		q.Del("msg")
+		r = r.Clone(r.Context())
+		r.URL.RawQuery = q.Encode()
+	}
 	v, err := modulekit.LayoutViewFor(r, s.layoutClient(), tabLayout, Prefix+"/layout")
 	if err != nil {
 		return modulekit.LayoutView{Arrangement: standardLayout}, false
 	}
-	// The forms carry the frame's CSRF token, like the note forms do.
-	v.CSRF = r.Header.Get(modulekit.FrameSessionCSRFHeader)
 	return v, true
 }
 
