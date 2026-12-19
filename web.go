@@ -15,7 +15,8 @@ import (
 	"github.com/CharitonMedia/togavsu/pkg/modulekit"
 )
 
-// The two pages (widget and tab) and the JSON endpoints. A form on a page posts to the
+// The two pages (widget and tab) and the JSON endpoints. Each person arranges the tab's
+// panels (layout.go); the widget is one small block. A form on a page posts to the
 // same JSON endpoint an agent uses, with a "return" field naming the page to go back to.
 
 // Refusals the module itself decides. Each code maps to a plain message on the page.
@@ -31,6 +32,16 @@ var messages = map[string]string{
 	"full":     "You have the most notes allowed. Delete one to add another.",
 	"missing":  "That note is gone. It may have been deleted in another window.",
 	"failed":   "Quick Notes couldn't save that. Try again.",
+	// Layout refusals (layoutapi.go).
+	"invalid":              "That layout change isn't valid. Check the op, page, and body.",
+	"unauthorized":         "Open Quick Notes from Togavsu.",
+	"forbidden":            "You can't make that layout change.",
+	"not_found":            "That screen, panel, or setup wasn't found.",
+	"layout_limit":         "You have the most saved setups allowed for this screen. Delete one to save another.",
+	"conflict":             "You already have a saved setup with that name. Pick another name.",
+	"idempotency_conflict": "That Idempotency-Key was already used for a different layout change.",
+	"scope_denied":         "Quick Notes lacks the layout permission this change needs.",
+	"unavailable":          "Screen layouts aren't available right now. Try again.",
 }
 
 // returnPages are the only pages a form may name in "return".
@@ -39,6 +50,8 @@ var returnPages = map[string]string{"widget": "/widget", "notes": "/notes"}
 var pages = template.Must(template.New("pages").Funcs(template.FuncMap{
 	"prefix": func() string { return Prefix },
 	"when":   func(t time.Time, loc *time.Location) string { return t.In(loc).Format("Jan 2, 3:04 PM") },
+	// panel pairs the page's data with one panel of the tab for the "panel" template.
+	"panel": func(d pageData, p modulekit.LayoutPanel) panelData { return panelData{D: d, P: p} },
 }).ParseFS(pagesFS, "pages/*.html"))
 
 type pageData struct {
@@ -50,6 +63,15 @@ type pageData struct {
 	Zone    *time.Location
 	ZoneSet bool
 	Max     int
+	// The tab's layout: the viewer's arrangement (Live) or the standard one.
+	Layout     modulekit.LayoutView
+	Live       bool
+	Main, Side []modulekit.LayoutPanel
+}
+
+type panelData struct {
+	D pageData
+	P modulekit.LayoutPanel
 }
 
 // page serves the widget or the tab: the viewer's notes, newest first, with forms to
@@ -57,6 +79,10 @@ type pageData struct {
 func (s *Server) page(name string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.viewer(r)
+		if errors.Is(err, errCoreDown) {
+			http.Error(w, err.Error()+".", http.StatusBadGateway)
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusUnauthorized)
 			return
@@ -76,6 +102,10 @@ func (s *Server) page(name string) http.HandlerFunc {
 			// session. The forms send it back, so a post with the session cookie passes.
 			CSRF:    r.Header.Get(modulekit.FrameSessionCSRFHeader),
 			Message: messages[r.URL.Query().Get("msg")]}
+		if name == "notes" {
+			d.Layout, d.Live = s.layout(r, v)
+			d.Main, d.Side = d.Layout.Column("", false), d.Layout.Column("", true)
+		}
 		var buf bytes.Buffer
 		if err := pages.ExecuteTemplate(&buf, "page", d); err != nil {
 			http.Error(w, "Quick Notes can't draw this page.", http.StatusInternalServerError)
@@ -136,6 +166,10 @@ func noteBody(r *http.Request) (string, error) {
 func (s *Server) start(w http.ResponseWriter, r *http.Request) (viewer, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, bodyMaxBytes)
 	v, err := s.viewer(r)
+	if errors.Is(err, errCoreDown) {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"code": "unavailable", "message": err.Error() + "."})
+		return v, false
+	}
 	if err != nil {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"code": "unauthorized", "message": err.Error()})
 		return v, false

@@ -22,7 +22,7 @@ import (
 const ID = "quick-notes"
 
 // Version is the module version from the manifest.
-const Version = "1.0.1"
+const Version = "1.0.2"
 
 // Prefix is where the core serves the module's pages.
 const Prefix = "/m/" + ID
@@ -92,6 +92,20 @@ func (s *Server) Handler() http.Handler {
 	// They run the same handlers as PATCH and DELETE above.
 	m.HandleFunc("POST /api/notes/{id}", s.editNote)
 	m.HandleFunc("POST /api/notes/{id}/delete", s.deleteNote)
+	// The tab's layout for agents (layoutapi.go): the same changes the setup bar and the
+	// Customize buttons make, as JSON.
+	m.HandleFunc("GET /api/layouts/{page}", s.layoutAPI(getLayout))
+	m.HandleFunc("POST /api/layouts/{page}/panels/{panel}/{op}", s.layoutAPI(changeLayoutPanel))
+	m.HandleFunc("POST /api/layouts/{page}/setups", s.layoutAPI(saveLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/apply", s.layoutAPI(applyLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/default", s.layoutAPI(defaultLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/rename", s.layoutAPI(renameLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/setups/{setup_id}/overwrite", s.layoutAPI(overwriteLayoutSetup))
+	m.HandleFunc("DELETE /api/layouts/{page}/setups/{setup_id}", s.layoutAPI(deleteLayoutSetup))
+	m.HandleFunc("POST /api/layouts/{page}/reset", s.layoutAPI(resetLayout))
+	m.HandleFunc("POST /api/layouts/{page}/role-layout", s.layoutAPI(setRoleLayout))
+	// The tab's setup bar and Customize buttons post here (layout.go).
+	m.HandleFunc("POST /layout/{action}", s.layoutForms)
 	m.HandleFunc("GET /static/{name}", s.static)
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok") })
 	return m

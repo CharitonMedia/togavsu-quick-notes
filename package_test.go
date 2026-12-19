@@ -48,7 +48,8 @@ func TestPackageFiles(t *testing.T) {
 	}
 }
 
-// The install screen stays short: one permission with its reason, and no internet.
+// The install screen stays short: firm:read for the time zone and the two layout
+// permissions, each with its reason, and no internet.
 func TestManifestIsSmall(t *testing.T) {
 	m, err := modulekit.ParseManifest(files(t)[modulekit.ManifestFile])
 	if err != nil {
@@ -57,8 +58,14 @@ func TestManifestIsSmall(t *testing.T) {
 	if m.ID != ID || m.Version != Version {
 		t.Fatalf("manifest %s %s, code %s %s", m.ID, m.Version, ID, Version)
 	}
-	if len(m.Permissions) != one || m.Permissions[zero].Scope != "firm:read" || !m.Permissions[zero].IsRequired() || m.Permissions[zero].Reason == "" {
+	want := []string{"firm:read", "layouts:read", "layouts:write"}
+	if len(m.Permissions) != len(want) {
 		t.Fatalf("permissions: %+v", m.Permissions)
+	}
+	for i, p := range m.Permissions {
+		if p.Scope != want[i] || !p.IsRequired() || p.Reason == "" {
+			t.Fatalf("permission %d: %+v, want %s with a reason", i, p, want[i])
+		}
 	}
 	if m.Network == nil || len(m.Network) != zero || len(modulekit.Network(m)) != zero {
 		t.Fatalf("network must be an empty list: %+v", m.Network)

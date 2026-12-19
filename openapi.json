@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Quick Notes module API",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Agent API of the quick-notes Togavsu module, served by the core under /m/quick-notes/api/. Every call carries the viewer's X-Togavsu-Context-Token. A call reads and changes only the viewer's notes. Client sign-ins get not_found."
  },
  "servers": [
@@ -125,6 +125,332 @@
      }
     }
    }
+  },
+  "/api/layouts/{page}": {
+   "get": {
+    "operationId": "getLayout",
+    "summary": "Read how the viewer arranged a screen: its panels in order, saved setups, and Reset choices",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/panels/{panel}/{op}": {
+   "post": {
+    "operationId": "changeLayoutPanel",
+    "summary": "Move, hide, or show one panel of a screen",
+    "description": "up and down move the panel past the shown panel named in past, or past the next shown panel of its column when past is left out. side and main move it to the other column.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/LayoutPanel"
+     },
+     {
+      "$ref": "#/components/parameters/LayoutOp"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "past": {
+          "type": "string",
+          "description": "The shown panel to move past"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/setups": {
+   "post": {
+    "operationId": "saveLayoutSetup",
+    "summary": "Save the viewer's arrangement of a screen as a named setup",
+    "description": "Refused with code layout_limit (409) when the viewer already has the most saved setups for the screen. Refused with code conflict (409) when the viewer already has a setup with that name.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "The setup's name"
+         },
+         "default": {
+          "type": "boolean",
+          "description": "Make it the viewer's default for the screen"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/setups/{setup_id}/apply": {
+   "post": {
+    "operationId": "applyLayoutSetup",
+    "summary": "Open one of the viewer's saved setups of a screen",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/setups/{setup_id}/default": {
+   "post": {
+    "operationId": "defaultLayoutSetup",
+    "summary": "Make a saved setup the viewer's default for a screen and open it",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/setups/{setup_id}/overwrite": {
+   "post": {
+    "operationId": "overwriteLayoutSetup",
+    "summary": "Replace a saved setup with the viewer's arrangement of a screen",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/setups/{setup_id}/rename": {
+   "post": {
+    "operationId": "renameLayoutSetup",
+    "summary": "Rename one of the viewer's saved setups of a screen",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "description": "The new name"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    },
+    "description": "Refused with code conflict (409) when the viewer already has a setup with that name."
+   }
+  },
+  "/api/layouts/{page}/setups/{setup_id}": {
+   "delete": {
+    "operationId": "deleteLayoutSetup",
+    "summary": "Delete one of the viewer's saved setups of a screen",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/SetupID"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/reset": {
+   "post": {
+    "operationId": "resetLayout",
+    "summary": "Reset a screen to a setup, or to the viewer's default setup, else the standard layout",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "setup_id": {
+          "type": "string",
+          "description": "The Reset choice to open; left out, the viewer's default setup, else the standard layout"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
+  },
+  "/api/layouts/{page}/role-layout": {
+   "post": {
+    "operationId": "setRoleLayout",
+    "summary": "Make the viewer's arrangement of a screen the starting layout for a role",
+    "description": "Only admins may. The core refuses anyone else with code forbidden (403).",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/LayoutPage"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "role": {
+          "type": "string",
+          "description": "The role that starts from this layout, such as staff"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Arrangement"
+     },
+     "default": {
+      "$ref": "#/components/responses/LayoutError"
+     }
+    }
+   }
   }
  },
  "components": {
@@ -144,15 +470,91 @@
     "schema": {
      "type": "string"
     }
+   },
+   "LayoutPage": {
+    "name": "page",
+    "in": "path",
+    "required": true,
+    "description": "The screen: notes (the Quick Notes tab). Any other page answers not_found.",
+    "schema": {
+     "type": "string",
+     "enum": [
+      "notes"
+     ]
+    }
+   },
+   "LayoutPanel": {
+    "name": "panel",
+    "in": "path",
+    "required": true,
+    "description": "The panel: add (Add a note) or notes (Your notes)",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "LayoutOp": {
+    "name": "op",
+    "in": "path",
+    "required": true,
+    "description": "What to do with the panel",
+    "schema": {
+     "type": "string",
+     "enum": [
+      "hide",
+      "show",
+      "up",
+      "down",
+      "side",
+      "main"
+     ]
+    }
+   },
+   "SetupID": {
+    "name": "setup_id",
+    "in": "path",
+    "required": true,
+    "description": "A saved setup's id, from the arrangement's setups",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "IdempotencyKey": {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "required": false,
+    "description": "Makes the call safe to retry: the core makes a layout change with the same key once",
+    "schema": {
+     "type": "string"
+    }
    }
   },
   "responses": {
    "Error": {
-    "description": "Refused. code is unauthorized (401), not_found (404, not firm staff), missing (404), empty or too_long (422), full (409), or failed (500).",
+    "description": "Refused. code is unauthorized (401), unavailable (502, the core can't be reached to check the context token), not_found (404, not firm staff), missing (404), empty or too_long (422), full (409), or failed (500).",
     "content": {
      "application/json": {
       "schema": {
        "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "LayoutError": {
+    "description": "Refused. code is unauthorized (401), invalid (400), forbidden (403), scope_denied (403, the module lacks a layout permission), not_found (404, not a declared screen, panel, or setup, or not firm staff), layout_limit (409, the most saved setups), conflict (409, a setup with that name already exists), idempotency_conflict (409, the Idempotency-Key was used for another call), or unavailable (502, the core can't be reached).",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Arrangement": {
+    "description": "The viewer's arrangement after the call. A token that can only change layouts gets {\"acknowledged\": true} instead.",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Arrangement"
       }
      }
     }
@@ -210,6 +612,95 @@
      "created_at",
      "updated_at"
     ]
+   },
+   "Arrangement": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "panels": {
+      "type": "array",
+      "description": "Every panel in display order, main column first, hidden ones in their place",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "tab": {
+         "type": "string"
+        },
+        "column": {
+         "type": "string",
+         "enum": [
+          "main",
+          "side"
+         ]
+        },
+        "side": {
+         "type": "boolean"
+        },
+        "hidden": {
+         "type": "boolean"
+        },
+        "order": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "setups": {
+      "type": "array",
+      "description": "The viewer's saved setups",
+      "items": {
+       "$ref": "#/components/schemas/Setup"
+      }
+     },
+     "reset_options": {
+      "type": "array",
+      "description": "The Reset choices: the default setup, the other setups, then the standard layout",
+      "items": {
+       "$ref": "#/components/schemas/Setup"
+      }
+     },
+     "current": {
+      "type": "string",
+      "description": "The setup shown now, empty for unsaved changes"
+     },
+     "setup_limit": {
+      "type": "integer"
+     },
+     "can_save": {
+      "type": "boolean"
+     },
+     "acknowledged": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Setup": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "default": {
+      "type": "boolean"
+     },
+     "current": {
+      "type": "boolean"
+     }
+    }
    }
   }
  }

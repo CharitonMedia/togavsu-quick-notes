@@ -1,9 +1,10 @@
 {{define "page"}}<!doctype html>
-<html lang="en">
+<html lang="en" data-mode="device">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quick Notes</title>
+{{if .Live}}<link rel="stylesheet" href="/ui/static/app.css">{{end}}
 <link rel="stylesheet" href="{{prefix}}/static/style.css">
 <script src="{{prefix}}/static/app.js" defer></script>
 </head>
@@ -12,13 +13,38 @@
 {{if eq .Page "notes"}}<h1>Quick Notes</h1>
 <p class="hint">Only you see these notes.</p>{{end}}
 {{if .Message}}<p class="message" role="alert">{{.Message}}</p>{{end}}
-<form class="add" method="post" action="{{prefix}}/api/notes">
+{{if eq .Page "notes"}}{{if .Live}}{{.Layout.Bar}}{{end}}
+<div class="matter-grid{{if not .Side}} one{{end}}">
+<div class="matter-main">{{range .Main}}{{template "panel" (panel $ .)}}{{end}}</div>
+{{if .Side}}<div class="matter-side">{{range .Side}}{{template "panel" (panel $ .)}}{{end}}</div>{{end}}
+</div>
+{{if .Live}}{{.Layout.HiddenPanels ""}}{{end}}
+{{else}}{{template "add" .}}
+{{template "board" .}}
+{{end}}</main>
+</body>
+</html>
+{{end}}
+
+{{define "hidden"}}<input type="hidden" name="context" value="{{.Context}}">
+{{if .CSRF}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+<input type="hidden" name="return" value="{{.Page}}">{{end}}
+
+{{/* One panel of the tab: a heading with its Customize buttons, then its body. */}}
+{{define "panel"}}<section class="card panel" id="panel-{{.P.ID}}">
+<div class="panel-head"><h2>{{.P.Title}}</h2>{{if .D.Live}}{{.D.Layout.Buttons .P.ID}}{{end}}</div>
+{{if eq .P.ID "add"}}{{template "add" .D}}{{else if eq .P.ID "notes"}}{{template "board" .D}}{{end}}
+</section>{{end}}
+
+{{define "add"}}<form class="add" method="post" action="{{prefix}}/api/notes">
 {{template "hidden" .}}
 <label for="new-note" class="sr">New note</label>
 <textarea id="new-note" name="body" rows="2" maxlength="{{.Max}}" placeholder="Write a note" required></textarea>
 <button type="submit">Add</button>
 </form>
-{{if .Notes}}<ul class="board">
+{{end}}
+
+{{define "board"}}{{if .Notes}}<ul class="board">
 {{range .Notes}}<li class="note" id="note-{{.ID}}">
 <p class="body">{{.Body}}</p>
 <p class="when">{{when .UpdatedAt $.Zone}}{{if not $.ZoneSet}} UTC{{end}}</p>
@@ -37,12 +63,5 @@
 </form>
 </li>
 {{end}}</ul>
-{{else}}<p class="empty">No notes yet. Add one above.</p>{{end}}
-</main>
-</body>
-</html>
+{{else}}<p class="empty">No notes yet. Write one and press Add.</p>{{end}}
 {{end}}
-
-{{define "hidden"}}<input type="hidden" name="context" value="{{.Context}}">
-{{if .CSRF}}<input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
-<input type="hidden" name="return" value="{{.Page}}">{{end}}
