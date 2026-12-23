@@ -102,7 +102,7 @@ func noteID(t *testing.T, notes []any, i int) string {
 	return s
 }
 
-// The install screen asks for one permission with its reason and no internet. Nothing
+// The install screen asks for three permissions with their reasons and no internet. Nothing
 // runs before approval; after it, the schema exists and the widget is on offer.
 func TestInstall(t *testing.T) {
 	k := newKit(t)
@@ -114,9 +114,14 @@ func TestInstall(t *testing.T) {
 	if !strings.Contains(tab, `name="scope:firm:read"`) || !strings.Contains(tab, "Show the time each note was saved in your firm's time zone.") {
 		t.Fatal("the Modules tab doesn't offer firm:read with its reason")
 	}
+	for _, p := range []string{"layouts:read", "layouts:write"} {
+		if !strings.Contains(tab, `name="scope:`+p+`"`) {
+			t.Fatalf("the Modules tab doesn't offer %s", p)
+		}
+	}
 	// Each decision is a pair of radio buttons, Approve and Decline.
-	if n := strings.Count(tab, `value="approve"`); n != 1 {
-		t.Fatalf("the Modules tab asks for %d decisions, want 1", n)
+	if n := strings.Count(tab, `value="approve"`); n != 3 {
+		t.Fatalf("the Modules tab asks for %d decisions, want 3", n)
 	}
 	k.ApproveAll(id)
 	if !k.SchemaExists(id) || len(k.Runtime.Deployments()) == 0 {
@@ -142,7 +147,7 @@ func TestNotes(t *testing.T) {
 
 	r := k.form("/api/notes", staff, url.Values{"body": {"Call the clerk <b>Monday</b>"}, "return": {"widget"}})
 	if r.Code != http.StatusSeeOther || !strings.HasPrefix(r.Loc, "/m/"+id+"/widget?") || strings.Contains(r.Loc, "msg=") {
-		t.Fatalf("add: %d %s %s", r.Code, r.Loc, r.Body)
+		t.Fatalf("add: %d %s", r.Code, pathOnly(r.Loc))
 	}
 	page := k.NewClient().Do("GET", r.Loc, nil)
 	if page.Code != http.StatusOK || !strings.Contains(page.Body, "Call the clerk &lt;b&gt;Monday&lt;/b&gt;") {
@@ -168,7 +173,7 @@ func TestNotes(t *testing.T) {
 	// The owner edits it from the Home tab.
 	r = k.form("/api/notes/"+nid, staff, url.Values{"body": {"Call the clerk Tuesday"}, "return": {"notes"}})
 	if r.Code != http.StatusSeeOther || !strings.HasPrefix(r.Loc, "/m/"+id+"/notes?") || strings.Contains(r.Loc, "msg=") {
-		t.Fatalf("edit: %d %s", r.Code, r.Loc)
+		t.Fatalf("edit: %d %s", r.Code, pathOnly(r.Loc))
 	}
 	if n := k.moduleCount(`SELECT count(*) FROM mod_quick_notes.sticky_notes WHERE id = $1 AND body = 'Call the clerk Tuesday' AND user_id = $2`, nid, k.Staff.ID); n != 1 {
 		t.Fatal("the edit wasn't saved for its owner")
@@ -177,11 +182,11 @@ func TestNotes(t *testing.T) {
 	// And deletes it.
 	r = k.form("/api/notes/"+nid+"/delete", staff, url.Values{"return": {"widget"}})
 	if r.Code != http.StatusSeeOther || strings.Contains(r.Loc, "msg=") || len(k.list(staff)) != 0 {
-		t.Fatalf("delete: %d %s", r.Code, r.Loc)
+		t.Fatalf("delete: %d %s", r.Code, pathOnly(r.Loc))
 	}
 	r = k.form("/api/notes/"+nid+"/delete", staff, url.Values{"return": {"widget"}})
 	if !strings.Contains(r.Loc, "msg=missing") {
-		t.Fatalf("second delete: %s", r.Loc)
+		t.Fatalf("second delete: %s", pathOnly(r.Loc))
 	}
 
 	// An agent with the same context token uses JSON.

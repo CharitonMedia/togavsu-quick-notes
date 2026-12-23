@@ -70,6 +70,11 @@ func (v viewer) staff() bool {
 
 var errNoViewer = errors.New("open Quick Notes from Togavsu")
 
+// errCoreDown is a context-token check the core could not answer: it could not be
+// reached, or it failed (5xx). The token may be fine, so the caller is told to try
+// again, not to sign in again.
+var errCoreDown = errors.New("Quick Notes can't reach Togavsu right now. Try again")
+
 // contextToken reads the frame's context token: the ?context= the core puts on every
 // frame, the hidden field in each form, or the header an agent sends.
 func contextToken(r *http.Request) string {
@@ -96,7 +101,12 @@ func (s *Server) viewer(r *http.Request) (viewer, error) {
 		UserID string   `json:"viewer_user_id"`
 		Roles  []string `json:"roles"`
 	}
-	if err := s.call(r.Context(), http.MethodPost, "/api/v1/modules/"+ID+"/context-tokens/verify", tok, &out); err != nil || out.UserID == "" {
+	err := s.call(r.Context(), http.MethodPost, "/api/v1/modules/"+ID+"/context-tokens/verify", tok, &out)
+	var ce *coreError
+	switch {
+	case err != nil && (!errors.As(err, &ce) || ce.Status >= http.StatusInternalServerError):
+		return viewer{}, errCoreDown
+	case err != nil || out.UserID == "":
 		return viewer{}, errNoViewer
 	}
 	return viewer{UserID: out.UserID, Roles: out.Roles, Token: tok}, nil
