@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Quick Notes module API",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Agent API of the quick-notes Togavsu module, served by the core under /m/quick-notes/api/. Every call carries the viewer's X-Togavsu-Context-Token. A call reads and changes only the viewer's notes. Client sign-ins get not_found."
  },
  "servers": [
