@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17-alpine
         env:
           POSTGRES_PASSWORD: pg
         ports:
@@ -30,7 +30,7 @@ jobs:
       # Module installs need two-phase commit, as the core's compose.yaml sets it.
       - name: Turn on prepared transactions
         run: |
-          id=$(docker ps -q --filter "ancestor=postgres:17")
+          id=$(docker ps -q --filter "ancestor=postgres:17-alpine")
           docker exec "$id" psql -U postgres -d postgres -c "ALTER SYSTEM SET max_prepared_transactions = 100"
           docker restart "$id"
           until pg_isready -h 127.0.0.1 -p 5432 -U postgres; do sleep 1; done
