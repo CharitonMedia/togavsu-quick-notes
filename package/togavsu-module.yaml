@@ -61,16 +61,46 @@ help:
   pages:
     - id: overview
       title: Quick Notes
-      keywords: [note, notes, sticky, reminder]
+      keywords: [note, notes, sticky, sticky note, reminder, reminders, jot, scratch pad, memo, add a note, edit a note, delete a note, private notes, home widget, too many notes]
       covers: [quick-notes.notes, /modules/quick-notes/tabs/notes]
       body: |
-        Quick Notes puts sticky notes on your Home page. Only you see your notes.
+        ### What Quick Notes is and who sees your notes
+        Quick Notes holds short notes to yourself, like sticky notes. Use it for reminders and phone numbers, not for client records.
 
-        - **Add a note:** type in the box on the **Quick Notes** widget and press **Add**.
-        - **Change a note:** press **Edit**, change the text, and press **Save**.
-        - **Remove a note:** press **Delete**.
-        - Each note holds up to 500 characters. An admin sets how many notes one person can keep.
-        - On the **Quick Notes** tab, click **Customize** to move or hide its panels, and **Save as** to keep a setup. Only you see your arrangement.
+        Only you see your notes. Nobody else at the firm can open them in Quick Notes, admins included. They aren't tied to a matter, and a note never reaches a client. For a note that belongs to a case, open the matter and add it there. Every firm user can use Quick Notes, accountants included. Clients can't.
+
+        ### Where to find Quick Notes
+        Your notes are in two places, and both show the same list:
+
+        - The **Quick Notes** tab, under Activity in the sidebar.
+        - The **Quick Notes** widget on Home. If it isn't there, open Home, click Edit layout, pick Quick Notes under Add widget, click **Add**, and then click **Done**.
+
+        If you see neither, the module may be off. An admin can check on [Administrative > Modules and marketplace](/admin?tab=modules).
+
+        ### Add, change, or delete a note in Quick Notes
+        1. Open Quick Notes, or use its widget on Home.
+        2. Type in the **Write a note** box and press **Add**. A note holds up to 500 characters.
+        3. To change a note, press **Edit** under it, change the text, and press **Save**.
+        4. To remove a note, press **Delete**.
+
+        **Delete** works at once. Quick Notes doesn't ask first, and you can't get the note back.
+
+        The newest note is on top. The time under a note is when you last saved it, in the firm's time zone. Changing an old note doesn't move it up the list.
+
+        ### Why Quick Notes won't save your note
+        - **Type something first.** The box was empty or held only spaces.
+        - **A note holds up to 500 characters.** Shorten the text, or split it into two notes.
+        - **You have the most notes allowed. Delete one to add another.** The firm's limit is 20 notes a person unless an admin changed it.
+        - **That note is gone. It may have been deleted in another window.** Reload the page to see your current notes.
+        - **Quick Notes couldn't save that. Try again.** Copy your text first, then press the button again. If it keeps happening, tell an admin.
+
+        ### Change how many Quick Notes a person can keep
+        This is for admins. Open [Administrative > Modules and marketplace](/admin?tab=modules) and find the Quick Notes card. Under its settings, change **Most notes one person can keep** and click Save settings. It starts at 20, and the same limit covers everyone.
+
+        Lowering the number doesn't delete anything. Someone already over the new limit keeps their notes, but can't add another until they delete enough to get under it.
+
+        ### Move the panels on the Quick Notes tab
+        The Quick Notes tab has two panels, **Add a note** and **Your notes**. Click **Customize** to move or hide them, and Save as to keep the arrangement under a name. Only your own screen changes. If the box for writing a note is missing from the tab, it may be hidden: click **Customize** and then **Show**. The [Home help topic](/help/topics/home) explains Customize and saved setups.
 
     - id: agents
       title: Agent endpoints
